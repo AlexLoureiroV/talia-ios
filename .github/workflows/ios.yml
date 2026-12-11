@@ -1,0 +1,69 @@
+name: Build iOS Talía-A (sin firmar)
+
+# Copia «sencillo» de Amperfy (GPL-3) vestida de Talía.
+# Compila la app nativa y publica un .ipa SIN firmar como artifact y en la
+# release «sencillo». El iPhone lo firma e instala con AltServer-Linux NG
+# (Apple ID gratuito + código 2FA), siguiendo GUIA-APP-NATIVA-IPHONE-DESDE-LINUX.md.
+#
+# Notas:
+# - Requiere Xcode 26 (README de Amperfy) → runner macos-26 (Xcode 26.6 por defecto).
+# - CarPlay y Siri quitados: entitlements vacíos (vía documentada por el autor
+#   para probar en dispositivo real sin certificado de desarrollador).
+# - Build directa con -derivedDataPath (NUNCA xcodebuild archive para .ipa sin firmar).
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main, 'sencillo/**']
+    paths: ['**', '!README.md']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Mostrar Xcode disponible
+        run: |
+          xcodebuild -version
+          xcode-select -p
+
+      - name: Compilar (sin firmar)
+        run: |
+          set -o pipefail
+          xcodebuild -project Amperfy.xcodeproj \
+            -scheme Amperfy \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -sdk iphoneos \
+            -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            -quiet build
+
+      - name: Empaquetar IPA
+        run: |
+          APP=$(find build/dd/Build/Products -name "*.app" -type d | head -1)
+          echo "APP=$APP"
+          mkdir -p build/Payload
+          cp -R "$APP" build/Payload/Talia.app
+          cd build && zip -qry Talia-A-unsigned.ipa Payload && cd ..
+          ls -lh Talia-A-unsigned.ipa
+
+      - name: Subir artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Talia-A-unsigned.ipa
+          path: build/Talia-A-unsigned.ipa
+
+      - name: Publicar en release «sencillo»
+        run: |
+          gh release upload sencillo build/Talia-A-unsigned.ipa --clobber --latest || \
+          gh release create sencillo build/Talia-A-unsigned.ipa --title "Talía A (sencillo)" --notes "IPA sin firmar de la versión sencillo de Talía (base Amperfy). Firmar e instalar con AltServer-Linux NG." --latest
+        env:
+          GH_TOKEN: ${{ github.token }}

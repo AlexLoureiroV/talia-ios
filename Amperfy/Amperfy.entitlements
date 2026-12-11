@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+		Talía (copia de Amperfy, GPL-3): entitlements VACÍOS a propósito.
+		La cuenta gratuita de Apple no permite CarPlay (com.apple.developer.playable-content)
+		ni Siri (com.apple.developer.siri). El propio autor de Amperfy documenta esta vía:
+		«To test Amperfy without Apple CarPlay and Siri clear all entries in Amperfy.entitlements».
+		Sin keychain-access-groups el acceso a llavero usa el grupo por defecto de la app.
+	-->
+</dict>
+</plist>
