@@ -52,8 +52,8 @@ jobs:
           echo "APP=$APP"
           mkdir -p build/Payload
           cp -R "$APP" build/Payload/Talia.app
-          cd build && zip -qry Talia-A-unsigned.ipa Payload && cd ..
-          ls -lh Talia-A-unsigned.ipa
+          (cd build && zip -qry Talia-A-unsigned.ipa Payload)
+          ls -lh build/Talia-A-unsigned.ipa
 
       - name: Subir artifact
         uses: actions/upload-artifact@v4
