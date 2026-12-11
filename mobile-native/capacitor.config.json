@@ -1,0 +1,8 @@
+{
+  "appId": "es.alexlou.taliab",
+  "appName": "Talía B",
+  "webDir": "www",
+  "server": {
+    "cleartext": true
+  }
+}

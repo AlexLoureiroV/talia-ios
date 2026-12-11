@@ -15,7 +15,7 @@ on:
   workflow_dispatch: {}
   push:
     branches: [main, 'sencillo/**']
-    paths: ['**', '!README.md']
+    paths-ignore: ['mobile-native/**', 'README.md']
 
 permissions:
   contents: write

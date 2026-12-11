@@ -1,0 +1,5 @@
+node_modules/
+build/
+DerivedData/
+ios/App/App/public/
+ios/App/capacitor.config.json

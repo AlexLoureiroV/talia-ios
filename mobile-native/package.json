@@ -1,0 +1,17 @@
+{
+  "name": "talia-b",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Talía B (sencillo): Capacitor + cola nativa @dwbn/capacitor-plugin-playlist",
+  "license": "GPL-3.0",
+  "dependencies": {
+    "@capacitor/cli": "^8.6.2",
+    "@capacitor/core": "^8.6.2",
+    "@capacitor/ios": "^8.6.2",
+    "@dwbn/capacitor-plugin-playlist": "^8.0.0"
+  },
+  "devDependencies": {
+    "plist": "^5.1.2",
+    "xcode": "^4.0.0"
+  }
+}

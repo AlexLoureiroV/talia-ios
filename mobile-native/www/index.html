@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Talía — prueba</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font-family: -apple-system, sans-serif; background:#14120f; color:#efe7d7; margin:0; padding:24px; }
+  h1 { font-size:22px; } h1 span { color:#d8a94e; }
+  button { font-size:16px; border-radius:10px; padding:10px; }
+  button.principal { background:#d8a94e; border:0; color:#1d1810; font-weight:600; width:100%; margin-top:8px; }
+  button.secundario { background:#3a3227; border:0; color:#efe7d7; width:100%; margin-top:8px; }
+  #urls { width:100%; box-sizing:border-box; background:#241f18; border:1px solid #3a3227; color:#efe7d7; border-radius:10px; padding:10px; font-size:14px; }
+  #estado { font-size:13px; color:#8d8272; min-height:40px; white-space:pre-wrap; }
+</style>
+</head>
+<body>
+<h1>Talía <span>· prueba sencillo</span></h1>
+<p>Pega 5 URLs de canciones (http://…mp3) del servidor, una por línea, y dale a
+<strong>Reproducir cola</strong>. Luego bloquea el iPhone 10 minutos: la cola la lleva
+el reproductor nativo (AVQueuePlayer), no la web.</p>
+<textarea id="urls" rows="5" placeholder="http://…/cancion1.mp3&#10;http://…/cancion2.mp3"></textarea>
+<button class="principal" onclick="reproducir()">▶ Reproducir cola nativa</button>
+<button class="secundario" onclick="parar()">■ Parar</button>
+<div id="estado"></div>
+
+<script>
+// El puente de Capacitor (window.Capacitor) lo inyecta la app en cualquier
+// página que cargue el WebView, también en las remotas del servidor.
+function esperarCapacitor(veces) {
+  if (window.Capacitor?.Plugins?.Playlist) return Promise.resolve(window.Capacitor.Plugins.Playlist);
+  if (veces <= 0) return Promise.reject(new Error('Capacitor no disponible (¿abriste esto en Safari?)'));
+  return new Promise(r => setTimeout(r, 300)).then(() => esperarCapacitor(veces - 1));
+}
+let Playlist = null;
+esperarCapacitor(30).then(p => {
+  Playlist = p;
+  return Playlist.initialize();
+}).then(() => log('plugin inicializado')).catch(e => log('init: ' + (e?.message ?? e)));
+
+function log(m) { document.getElementById('estado').textContent = m; }
+
+async function reproducir() {
+  const items = document.getElementById('urls').value.split('\n').map(s => s.trim()).filter(Boolean)
+    .map((u, i) => ({ trackId: 't' + i, assetUrl: u, title: 'Pista ' + (i + 1) }));
+  if (!items.length) return log('pega URLs primero');
+  try {
+    await Playlist.setPlaylistItems({ items, options: {} });
+    await Playlist.play();
+    log('cola nativa en marcha (' + items.length + ' pistas)');
+  } catch (e) { log('error: ' + (e?.message ?? e)); }
+}
+
+async function parar() {
+  try { await Playlist.stop(); log('parado'); } catch (e) { log('error: ' + (e?.message ?? e)); }
+}
+
+// El listener se registra en cuanto el puente está: la página puede cargarse antes.
+function escuchar() {
+  if (!Playlist) return setTimeout(escuchar, 300);
+  Playlist.addListener('status', ({ status }) => {
+    if (status?.msgType === 3) { // RMXSTATUS_PLAYBACK_POSITION
+      const v = status.value || {};
+      log(`${v.currentTrackId ?? ''} · ${Math.floor(v.currentPosition ?? 0)}s`);
+    }
+  });
+}
+escuchar();
+</script>
+</body>
+</html>

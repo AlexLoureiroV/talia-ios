@@ -1,0 +1,75 @@
+name: Build iOS Talía-B (sin firmar)
+
+# Opción B (sencillo): Capacitor + @dwbn/capacitor-plugin-playlist (cola nativa).
+# Receta probada de Doppel: macos-15, xcodebuild build (NUNCA archive), .ipa sin firmar.
+# TALIA_BASE es opcional (secret de Actions): sin él, la app arranca en la página
+# de prueba local integrada. Ninguna credencial va en el repo.
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main, 'sencillo/**']
+    paths: ['mobile-native/**', '.github/workflows/ios-b.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: mobile-native
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Preparar proyecto (URL, ATS, audio en segundo plano, icono)
+        env:
+          TALIA_BASE: ${{ secrets.TALIA_BASE }}
+        run: node scripts/prepare-ios.js
+
+      - name: Sincronizar Capacitor
+        run: npx cap sync ios
+
+      - name: Re-aplicar parches (cap sync sobreescribe)
+        env:
+          TALIA_BASE: ${{ secrets.TALIA_BASE }}
+        run: node scripts/prepare-ios.js
+
+      - name: Compilar (sin firmar)
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO \
+            -quiet build
+
+      - name: Empaquetar IPA sin firmar
+        run: |
+          APP=$(find build/dd/Build/Products -name "*.app" -type d | head -1)
+          echo "App encontrada: $APP"
+          test -n "$APP"
+          mkdir -p build/Payload
+          cp -R "$APP" build/Payload/TaliaB.app
+          cd build && zip -qry Talia-B-unsigned.ipa Payload && cd ..
+          ls -la build/Talia-B-unsigned.ipa
+
+      - name: Subir artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Talia-B-unsigned.ipa
+          path: mobile-native/build/Talia-B-unsigned.ipa
+
+      - name: Publicar en release «sencillo»
+        run: |
+          gh release upload sencillo mobile-native/build/Talia-B-unsigned.ipa --clobber || \
+          gh release create sencillo mobile-native/build/Talia-B-unsigned.ipa --title "Talía (sencillo)" --notes "IPAs sin firmar de las versiones sencillo de Talía. Firmar e instalar con AltServer-Linux NG."
+        env:
+          GH_TOKEN: ${{ github.token }}
