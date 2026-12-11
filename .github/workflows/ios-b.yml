@@ -69,7 +69,7 @@ jobs:
 
       - name: Publicar en release «sencillo»
         run: |
-          gh release upload sencillo mobile-native/build/Talia-B-unsigned.ipa --clobber || \
-          gh release create sencillo mobile-native/build/Talia-B-unsigned.ipa --title "Talía (sencillo)" --notes "IPAs sin firmar de las versiones sencillo de Talía. Firmar e instalar con AltServer-Linux NG."
+          gh release upload sencillo build/Talia-B-unsigned.ipa --clobber || \
+          gh release create sencillo build/Talia-B-unsigned.ipa --title "Talía (sencillo)" --notes "IPAs sin firmar de las versiones sencillo de Talía. Firmar e instalar con AltServer-Linux NG."
         env:
           GH_TOKEN: ${{ github.token }}
